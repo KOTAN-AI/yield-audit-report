@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# kotan-audit
+.DS_Store
+out/
+demo_out/
+synthetic_data/
+!.env.example
+
+# Internal planning material (not for publication)
+PROMPT.md
+specs/
