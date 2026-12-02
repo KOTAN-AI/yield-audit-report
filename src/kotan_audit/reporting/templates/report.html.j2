@@ -1,0 +1,132 @@
+{% macro bullets(items) -%}
+<ul>
+{% for label, text in items %}  <li>{% if label %}<strong>{{ label }}:</strong> {% endif %}{{ text }}</li>
+{% endfor %}</ul>
+{%- endmacro %}
+
+{% macro badge(text) -%}
+<span class="badge {{ text.split(' ')[0] | lower }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro cell(table, idx, value, tag='td') -%}
+<{{ tag }}{% if table.numeric[idx] %} class="num"{% endif %}>{% if table.badges == idx and tag == 'td' %}{{ badge(value) }}{% else %}{{ value }}{% endif %}</{{ tag }}>
+{%- endmacro %}
+
+{% macro render_block(block) -%}
+{% if block.kind == 'paragraph' %}
+<p{% if block.style != 'normal' %} class="{{ block.style }}"{% endif %}>{{ block.text }}</p>
+{% elif block.kind == 'heading' %}
+<h3>{{ block.text }}</h3>
+{% elif block.kind == 'bullets' %}
+{{ bullets(block.items) }}
+{% elif block.kind == 'table' %}
+<div class="table-wrap"><table>
+<thead><tr>{% for h in block.headers %}{{ cell(block, loop.index0, h, 'th') }}{% endfor %}</tr></thead>
+<tbody>
+{% for row in block.rows %}<tr>{% for c in row %}{{ cell(block, loop.index0, c) }}{% endfor %}</tr>
+{% endfor %}{% if block.total %}<tr class="total">{% for c in block.total %}{{ cell(block, loop.index0, c) }}{% endfor %}</tr>{% endif %}
+</tbody></table></div>
+{% elif block.kind == 'chart' %}
+<figure>{{ block.svg | safe }}<figcaption>{{ block.caption }}</figcaption></figure>
+{% elif block.kind == 'callout' %}
+<div class="callout"><h3>{{ block.title }}</h3>
+{% for inner in block.blocks %}{{ render_block(inner) }}{% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ doc.title }} - {{ company }}</title>
+<style>
+:root {
+  --ink: #1f2933; --muted: #52606d; --line: #e4e7eb; --head: #f5f7fa; --accent: #2f5d8a;
+  --measured: #e6f0fa; --estimated: #fdf3e1; --note-bg: #f8fafc; --warn: #8a5a00;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: #ffffff; color: var(--ink);
+  font: 14px/1.55 Inter, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 56px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 19px; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 14px; margin: 22px 0 8px; }
+p { margin: 8px 0; max-width: 80ch; }
+.subtitle { color: var(--muted); margin: 0 0 28px; }
+.intro { color: var(--muted); }
+.lead { font-size: 16px; font-weight: 600; }
+.note { color: var(--muted); font-size: 12.5px; font-style: italic; }
+ul { margin: 8px 0; padding-left: 20px; max-width: 95ch; }
+li { margin: 4px 0; }
+.table-wrap { overflow-x: auto; margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--head); font-weight: 600; font-size: 11.5px; color: var(--muted); }
+td.num, th.num { text-align: right; }
+td.num { white-space: nowrap; }
+th { white-space: normal; }
+td:first-child { min-width: 11em; }
+tr.total td { font-weight: 700; background: #fbfcfd; border-bottom: none; }
+tbody tr:last-child td { border-bottom: none; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px;
+  font-weight: 600; background: var(--head); white-space: nowrap; }
+.badge.measured { background: var(--measured); color: #1d4f7a; }
+.badge.estimated { background: var(--estimated); color: var(--warn); }
+.badge.low { background: #e3f4ea; color: #1f6b3d; }
+.badge.medium { background: var(--estimated); color: var(--warn); }
+.badge.high { background: #fbe5e3; color: #9b2c22; }
+.callout { background: var(--note-bg); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: 6px; padding: 12px 18px; margin: 12px 0; }
+.callout h3 { margin-top: 4px; }
+figure { margin: 18px 0; }
+figcaption { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.chart { max-width: 760px; height: auto; }
+footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted);
+  font-size: 12px; font-style: italic; }
+@media (max-width: 640px) {
+  main { padding: 24px 16px 40px; }
+  h1 { font-size: 24px; }
+}
+@page { size: A4 landscape; margin: 14mm 12mm; }
+@media print {
+  body { font-size: 11px; }
+  main { max-width: none; padding: 0; }
+  h2 { break-after: avoid; }
+  h3 { break-after: avoid; }
+  .table-wrap { overflow: visible; border: none; }
+  table { font-size: 9px; width: 100%; }
+  tr, .callout, figure { break-inside: avoid; }
+  th, td { padding: 4px 5px; }
+  th { font-size: 8.5px; }
+  td:first-child { min-width: 9em; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>{{ doc.title }}</h1>
+  <p class="subtitle">{{ doc.subtitle }}</p>
+</header>
+
+<section id="metadata">
+  <h2>Audit Metadata</h2>
+  {{ bullets(doc.metadata) }}
+</section>
+
+{% for section in doc.sections %}
+<section id="{{ section.anchor }}">
+  <h2>{{ section.title }}</h2>
+  {% if section.intro %}<p class="intro">{{ section.intro }}</p>{% endif %}
+  {% for block in section.blocks %}{{ render_block(block) }}{% endfor %}
+</section>
+{% endfor %}
+
+<footer>{{ doc.footer }}</footer>
+</main>
+</body>
+</html>

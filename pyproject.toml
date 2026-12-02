@@ -1,0 +1,148 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kotan-audit"
+version = "0.1.0"
+description = "Open-source SDK and CLI for programmatic ad-tech yield leakage auditing across Open Web and CTV/FAST inventory."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "kotan-audit contributors" }]
+keywords = [
+    "adtech",
+    "programmatic",
+    "yield",
+    "header-bidding",
+    "prebid",
+    "ctv",
+    "fast",
+    "ssai",
+    "floor-pricing",
+    "duckdb",
+    "audit",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
+dependencies = [
+    "duckdb>=1.1",
+    "pydantic>=2.7",
+    "typer>=0.12",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+# PDF output relies on WeasyPrint, which needs system libraries (Pango, HarfBuzz).
+# It is kept optional so `uvx kotan-audit` stays lightweight.
+pdf = ["weasyprint>=62"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+kotan-audit = "kotan_audit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/KOTAN-AI/yield-audit-report"
+Documentation = "https://github.com/KOTAN-AI/yield-audit-report#readme"
+Issues = "https://github.com/KOTAN-AI/yield-audit-report/issues"
+Changelog = "https://github.com/KOTAN-AI/yield-audit-report/blob/main/CHANGELOG.md"
+
+# Used by `uv sync` (PEP 735). Mirrors the `dev` extra for pip users.
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kotan_audit"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/kotan_audit",
+    "tests",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "pyproject.toml",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "SIM", # simplify
+    "N",   # pep8-naming
+    "RUF", # ruff-specific
+    "PT",  # pytest style
+    "C4",  # comprehensions
+    "PIE",
+    "S",   # bandit (security)
+]
+ignore = [
+    "S101", # assert is fine in tests and type narrowing
+    "S608", # SQL is built from internal, validated identifiers only
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "N802", "E501"]
+# Seeded, reproducible simulation; not used for anything security-sensitive.
+"src/kotan_audit/synthetic/**" = ["S311"]
+
+# ---------------------------------------------------------------------------
+# Mypy
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src", "tests"]
+warn_unreachable = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = ["weasyprint", "weasyprint.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
